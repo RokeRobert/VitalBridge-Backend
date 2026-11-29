@@ -69,7 +69,7 @@ public class MonitorTomasOmitidasService : BackgroundService
                 h.Tratamiento != null && h.Tratamiento.IdEstadoTratamiento == 1 &&
                 h.Paciente != null && h.Paciente.IdEstadoPaciente == 1 &&
                 h.Dia >= limiteInferior && h.Dia <= limiteSuperior &&
-                (h.Toma == null || h.Toma.IdEstadoToma == 1) &&
+                (h.Toma == null || h.Toma.IdEstadoToma == 2) &&
                 !context.AlertasTomaOmitida.Any(a => a.IdHorario == h.IdHorario))
             .ToListAsync(ct);
 

@@ -295,6 +295,20 @@ public class TratamientosController : ControllerBase
         tratamiento.IdEstadoTratamiento = 2; // Finalizado
         await _context.SaveChangesAsync();
 
+        // Limpiar horarios futuros/pendientes sin toma registrada para evitar residuos en dashboard o alertas
+        await _context.Database.ExecuteSqlRawAsync(
+            @"DELETE FROM alerta_toma_omitida WHERE id_horario IN (
+                SELECT h.id_horario FROM horario h
+                WHERE h.id_tratamiento = {0}
+                  AND NOT EXISTS (SELECT 1 FROM toma t WHERE t.id_horario = h.id_horario)
+              )",
+            id);
+
+        await _context.Database.ExecuteSqlRawAsync(
+            @"DELETE FROM horario WHERE id_tratamiento = {0}
+              AND NOT EXISTS (SELECT 1 FROM toma WHERE toma.id_horario = horario.id_horario)",
+            id);
+
         await NotificarSyncPacienteAsync(tratamiento.IdPaciente);
 
         return Ok(new

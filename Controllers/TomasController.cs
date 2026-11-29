@@ -55,11 +55,17 @@ public class TomasController : ControllerBase
                 .ThenInclude(t => t!.EstadoToma)
             .AsQueryable();
 
-        // Si es consulta en vivo (hoy sin fecha histórica específica), filtramos por tratamientos activos.
-        // Si es consulta de historial por fecha, permitimos mostrar tomas de tratamientos finalizados.
-        if (!fecha.HasValue)
+        // Si es consulta en vivo (/api/tomas/hoy), siempre filtramos por tratamientos activos
+        // incluso cuando el cliente envía ?fecha=YYYY-MM-DD para alinear la zona horaria.
+        // En /api/tomas/historial permitimos ver tomas ya registradas de tratamientos finalizados.
+        var esConsultaHistorial = Request.Path.Value?.EndsWith("historial", StringComparison.OrdinalIgnoreCase) == true;
+        if (!esConsultaHistorial)
         {
             query = query.Where(h => h.Tratamiento != null && h.Tratamiento.IdEstadoTratamiento == 1);
+        }
+        else
+        {
+            query = query.Where(h => h.Tratamiento != null && (h.Tratamiento.IdEstadoTratamiento == 1 || h.Toma != null));
         }
 
         // Filtrado de seguridad: solo consultar datos de los pacientes vinculados al cuidador
